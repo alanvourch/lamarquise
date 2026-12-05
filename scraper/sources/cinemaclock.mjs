@@ -32,6 +32,9 @@ export function versionOf(lang, notes) {
 }
 
 function dateOf(label, ref) {
+  // CinemaClock encodes accented months ("6 d&eacute;c.", "2 f&eacute;vr.").
+  // Decode before reading the month, or every day falls back to the first date.
+  label = text(label);
   const day = label.match(/\d{1,2}/)?.[0];
   const month = monthNumber(label.replace(/[\d\s.]+/g, ''));
   return day && month ? nearestYmd(month, Number(day), ref) : null;

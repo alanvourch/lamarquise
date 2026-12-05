@@ -135,3 +135,22 @@ test('Cinemaclock keeps ticket IDs attached to their own date and presentation',
     { date: '2026-11-01', time: [22, 0] },
   ]);
 });
+
+test('Cinemaclock decodes accented months without collapsing dates or ticket links', () => {
+  for (const [first, labels, dates] of [
+    ['20261230', ['30 d&eacute;c.', '31 d&eacute;c.', '1 janv.'], ['2026-12-30', '2026-12-31', '2027-01-01']],
+    ['20260201', ['1 f&eacute;vr.', '2 f&eacute;vr.', '3 f&eacute;vr.'], ['2026-02-01', '2026-02-02', '2026-02-03']],
+    ['20260801', ['1 ao&ucirc;t', '2 ao&ucirc;t', '3 ao&ucirc;t'], ['2026-08-01', '2026-08-02', '2026-08-03']],
+  ]) {
+    const html = `<div id="moviecin1"><h3 class='movietitle'><a href='/films/the-shining-1980'>The Shining</a></h3>
+      <div data-earliest-date="${first}" class="filall filimax fie1"><p class="timesalso">Écran IMAX avec s.-t. fr.</p>
+      ${labels.map((label, i) => `<span class="timesdate">${label}</span><span class="tix" data-time="2115" id="tix${i + 1}">21:15</span>`).join('')}
+      </div></div>`;
+    const [presentation] = parseTheatre(html).movies[0].presentations;
+    assert.equal(presentation.version, 'VOSTF');
+    assert.deepEqual(presentation.formats, ['IMAX']);
+    assert.deepEqual(presentation.screenings, dates.map((date, i) => ({
+      date, time: [21, 15], bookingUrl: `https://www.cinemaclock.com/buy-tickets/tix${i + 1}`,
+    })));
+  }
+});
